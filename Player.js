@@ -7,28 +7,28 @@ console.log("Songs:\n");
 for (let i = 0; i < songs.length; i++) {
   console.log(`${i + 1}: ${songs[i].split(".")[0]}`);
 }
-console.log("\nType a number to play a song");
+console.log("\nType a number to play, q to quit");
 
 process.stdin.setEncoding("utf-8");
+process.stdin.setRawMode(true);
 
 let current = null;
 
 process.stdin.on("data", (input) => {
-  const num = Number(input.trim());
+  const key = input.trim().toString();
 
-  if (num < 1 || num > songs.length) {
-    console.log("invalid number");
-    return;
+  if (key === "q") {
+    if (current) current.kill();
+    process.stdin.setRawMode(false);
+    process.exit(0);
   }
 
-  if (current) {
-    current.kill();
-  }
+  const num = Number(key);
 
-  console.log(`Playing: ${songs[num - 1]}`);
+  if (num < 1 || num > songs.length) return;
+
+  if (current) current.kill();
+
+  console.log(`\nPlaying: ${songs[num - 1]}`);
   current = spawn("afplay", [`./songs/${songs[num - 1]}`]);
-
-  current.on("close", () => {
-    console.log("song finished");
-  });
 });
