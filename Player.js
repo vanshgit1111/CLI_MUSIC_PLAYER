@@ -1,2 +1,5 @@
 const fs = require("fs");
-console.log("hello world");
+
+const songs = fs.readdirSync("./songs").filter((f) => f.endsWith(".mp3"));
+
+console.log(songs);
