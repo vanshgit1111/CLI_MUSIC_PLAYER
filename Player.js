@@ -11,7 +11,7 @@ let selected = 1;
 
 function showList() {
   console.clear();
-  console.log("Use arrow keys to navigate, Enter to play, q to quit\n");
+  console.log("\u2191\u2193 navigate  Enter play  q quit\n");
   for (let i = 0; i < songs.length; i++) {
     if (selected === i + 1) {
       console.log(`-> ${i + 1}: ${songs[i].split(".")[0]}`);
@@ -19,6 +19,12 @@ function showList() {
       console.log(`   ${i + 1}: ${songs[i].split(".")[0]}`);
     }
   }
+}
+
+function playSong(index) {
+  if (current) current.kill();
+  current = spawn("afplay", [`./songs/${songs[index]}`]);
+  current.on("close", () => showList());
 }
 
 showList();
@@ -45,10 +51,9 @@ process.stdin.on("data", (input) => {
     return;
   }
 
-  const num = Number(key);
-  if (!isNaN(num) && num >= 1 && num <= songs.length) {
-    if (current) current.kill();
-    current = spawn("afplay", [`./songs/${songs[num - 1]}`]);
+  if (input === "\r") {
+    playSong(selected - 1);
     showList();
+    return;
   }
 });
