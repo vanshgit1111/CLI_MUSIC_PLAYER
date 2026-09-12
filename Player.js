@@ -14,12 +14,22 @@ let selected = 0;
 let currentIndex = -1;
 let song = null;
 
+function formatTime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  const m = Math.floor(s / 60);
+  return `${m}:${(s % 60).toString().padStart(2, "0")}`;
+}
+
 function showList() {
   console.clear();
   console.log("\u2191\u2193 navigate  Enter play  p pause  r resume  q quit\n");
   for (let i = 0; i < songs.length; i++) {
     const cursor = i === selected ? "->" : "  ";
-    const tag = i === currentIndex && song ? (song.playing ? " [playing]" : " [paused]") : "";
+    let tag = "";
+    if (i === currentIndex && song) {
+      const dur = song.duration ? ` (${formatTime(song.duration)})` : "";
+      tag = song.playing ? ` [playing${dur}]` : ` [paused${dur}]`;
+    }
     console.log(`${cursor} ${i + 1}: ${songs[i].replace(/\.mp3$/i, "")}${tag}`);
   }
 }
