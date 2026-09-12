@@ -13,6 +13,7 @@ if (songs.length === 0) {
 let selected = 0;
 let currentIndex = -1;
 let song = null;
+let progressTimer = null;
 
 function formatTime(seconds) {
   const s = Math.max(0, Math.floor(seconds));
@@ -27,21 +28,31 @@ function showList() {
     const cursor = i === selected ? "->" : "  ";
     let tag = "";
     if (i === currentIndex && song) {
-      const dur = song.duration ? ` (${formatTime(song.duration)})` : "";
-      tag = song.playing ? ` [playing${dur}]` : ` [paused${dur}]`;
+      const cur = formatTime(song.currentTime || 0);
+      const dur = formatTime(song.duration || 0);
+      tag = song.playing ? ` [playing ${cur}/${dur}]` : ` [paused ${cur}/${dur}]`;
     }
     console.log(`${cursor} ${i + 1}: ${songs[i].replace(/\.mp3$/i, "")}${tag}`);
   }
 }
 
 async function playSong(index) {
+  if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
   if (song) song.stop();
+
   currentIndex = index;
   song = audio(`${SONGS_DIR}/${songs[index]}`);
   await song;
   song.play();
   await song.played;
-  song.on("ended", () => showList());
+
+  song.on("ended", () => {
+    clearInterval(progressTimer);
+    progressTimer = null;
+    showList();
+  });
+
+  progressTimer = setInterval(() => showList(), 1000);
   showList();
 }
 
@@ -52,6 +63,7 @@ process.stdin.on("data", async (data) => {
   const bytes = Buffer.from(data, "utf8");
 
   if (data === "q" || bytes[0] === 0x03) {
+    if (progressTimer) clearInterval(progressTimer);
     if (song) song.stop();
     process.stdin.setRawMode(false);
     process.exit(0);
