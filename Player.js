@@ -1,3 +1,4 @@
+const { spawn } = require("child_process");
 const fs = require("fs");
 
 const songs = fs.readdirSync("./songs").filter((f) => f.endsWith(".mp3"));
@@ -12,5 +13,12 @@ process.stdin.setEncoding("utf-8");
 
 process.stdin.on("data", (input) => {
   const num = Number(input.trim());
-  console.log("you typed:", num);
+
+  if (num < 1 || num > songs.length) {
+    console.log("invalid number");
+    return;
+  }
+
+  console.log(`Playing: ${songs[num - 1]}`);
+  spawn("afplay", [`./songs/${songs[num - 1]}`]);
 });
