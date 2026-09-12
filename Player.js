@@ -11,7 +11,7 @@ let selected = 1;
 
 function showList() {
   console.clear();
-  console.log("\u2191\u2193 navigate  Enter play  q quit\n");
+  console.log("\u2191\u2193 navigate  Enter play  p pause  r resume  q quit\n");
   for (let i = 0; i < songs.length; i++) {
     if (selected === i + 1) {
       console.log(`-> ${i + 1}: ${songs[i].split(".")[0]}`);
@@ -37,6 +37,16 @@ process.stdin.on("data", (input) => {
     if (current) current.kill();
     process.stdin.setRawMode(false);
     process.exit(0);
+  }
+
+  if (key === "p" && current) {
+    current.kill("SIGSTOP");
+    return;
+  }
+
+  if (key === "r" && current) {
+    current.kill("SIGCONT");
+    return;
   }
 
   if (bytes[0] === 0x1b && bytes[1] === 0x5b && bytes[2] === 0x41) {
