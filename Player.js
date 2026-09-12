@@ -7,12 +7,12 @@ console.log("Songs:\n");
 for (let i = 0; i < songs.length; i++) {
   console.log(`${i + 1}: ${songs[i].split(".")[0]}`);
 }
-console.log("\nType a number to play, q to quit");
 
 process.stdin.setEncoding("utf-8");
 process.stdin.setRawMode(true);
 
 let current = null;
+let selected = 1;
 
 process.stdin.on("data", (input) => {
   const key = input.trim().toString();
@@ -23,12 +23,13 @@ process.stdin.on("data", (input) => {
     process.exit(0);
   }
 
+  // arrow keys send escape sequences
+  // up = ESC [ A, down = ESC [ B
+  console.log("raw bytes:", JSON.stringify(input));
+
   const num = Number(key);
-
-  if (num < 1 || num > songs.length) return;
-
-  if (current) current.kill();
-
-  console.log(`\nPlaying: ${songs[num - 1]}`);
-  current = spawn("afplay", [`./songs/${songs[num - 1]}`]);
+  if (!isNaN(num) && num >= 1 && num <= songs.length) {
+    if (current) current.kill();
+    current = spawn("afplay", [`./songs/${songs[num - 1]}`]);
+  }
 });
