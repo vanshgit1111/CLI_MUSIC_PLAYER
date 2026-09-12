@@ -1,0 +1,12 @@
+{
+  "name": "cli_music_player",
+  "version": "1.0.0",
+  "description": "MUSIC PLAYER MADE USING CLI",
+  "main": "Player.js",
+  "scripts": {
+    "start": "node Player.js"
+  },
+  "keywords": [],
+  "author": "Vansh",
+  "license": "ISC"
+}
