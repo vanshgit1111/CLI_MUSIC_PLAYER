@@ -11,6 +11,8 @@ console.log("\nType a number to play a song");
 
 process.stdin.setEncoding("utf-8");
 
+let current = null;
+
 process.stdin.on("data", (input) => {
   const num = Number(input.trim());
 
@@ -19,6 +21,14 @@ process.stdin.on("data", (input) => {
     return;
   }
 
+  if (current) {
+    current.kill();
+  }
+
   console.log(`Playing: ${songs[num - 1]}`);
-  spawn("afplay", [`./songs/${songs[num - 1]}`]);
+  current = spawn("afplay", [`./songs/${songs[num - 1]}`]);
+
+  current.on("close", () => {
+    console.log("song finished");
+  });
 });
