@@ -10,6 +10,8 @@ let current = null;
 let selected = 1;
 
 function showList() {
+  console.clear();
+  console.log("Use arrow keys to navigate, Enter to play, q to quit\n");
   for (let i = 0; i < songs.length; i++) {
     if (selected === i + 1) {
       console.log(`-> ${i + 1}: ${songs[i].split(".")[0]}`);
@@ -47,5 +49,6 @@ process.stdin.on("data", (input) => {
   if (!isNaN(num) && num >= 1 && num <= songs.length) {
     if (current) current.kill();
     current = spawn("afplay", [`./songs/${songs[num - 1]}`]);
+    showList();
   }
 });
