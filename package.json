@@ -8,5 +8,9 @@
   },
   "keywords": [],
   "author": "Vansh",
-  "license": "ISC"
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "audio": "^2.6.9"
+  }
 }

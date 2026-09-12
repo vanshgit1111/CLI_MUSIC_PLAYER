@@ -1,88 +1,61 @@
-const { spawn } = require("child_process");
-const fs = require("fs");
+import audio from "audio";
+import fs from "fs";
 
-const songs = fs.readdirSync("./songs").filter((f) => f.endsWith(".mp3"));
+const SONGS_DIR = "./songs";
 
-process.stdin.setEncoding("utf-8");
-process.stdin.setRawMode(true);
+const songs = fs.readdirSync(SONGS_DIR).filter((f) => f.endsWith(".mp3")).sort();
 
-let current = null;
-let selected = 1;
-let playingIndex = -1;
-let isPaused = false;
+if (songs.length === 0) {
+  console.log("no songs found in ./songs");
+  process.exit(0);
+}
 
-// TODO: afplay does not expose currentTime at all
-// SIGSTOP pauses the OS process but our Date.now() math
-// keeps ticking, so if you pause for 30s on a 25s song it
-// shows 100% even though nothing played. switching to audio pkg
+let selected = 0;
+let currentIndex = -1;
+let song = null;
 
 function showList() {
   console.clear();
-  const status = isPaused ? "paused" : playingIndex >= 0 ? "playing" : "";
   console.log("\u2191\u2193 navigate  Enter play  p pause  r resume  q quit\n");
   for (let i = 0; i < songs.length; i++) {
-    const tag = i === playingIndex ? ` [${status}]` : "";
-    if (selected === i + 1) {
-      console.log(`-> ${i + 1}: ${songs[i].split(".")[0]}${tag}`);
-    } else {
-      console.log(`   ${i + 1}: ${songs[i].split(".")[0]}${tag}`);
-    }
+    const cursor = i === selected ? "->" : "  ";
+    const tag = i === currentIndex && song ? (song.playing ? " [playing]" : " [paused]") : "";
+    console.log(`${cursor} ${i + 1}: ${songs[i].replace(/\.mp3$/i, "")}${tag}`);
   }
 }
 
-function playSong(index) {
-  if (current) current.kill();
-  playingIndex = index;
-  isPaused = false;
-  current = spawn("afplay", [`./songs/${songs[index]}`]);
-  current.on("close", () => {
-    playingIndex = -1;
-    isPaused = false;
-    showList();
-  });
+async function playSong(index) {
+  if (song) song.stop();
+  currentIndex = index;
+  song = audio(`${SONGS_DIR}/${songs[index]}`);
+  await song;
+  song.play();
+  await song.played;
+  song.on("ended", () => showList());
+  showList();
 }
 
-showList();
+process.stdin.setRawMode(true);
+process.stdin.setEncoding("utf8");
 
-process.stdin.on("data", (input) => {
-  const key = input.trim().toString();
-  const bytes = Buffer.from(input);
+process.stdin.on("data", async (data) => {
+  const bytes = Buffer.from(data, "utf8");
 
-  if (key === "q") {
-    if (current) current.kill();
+  if (data === "q" || bytes[0] === 0x03) {
+    if (song) song.stop();
     process.stdin.setRawMode(false);
     process.exit(0);
   }
 
-  if (key === "p" && current && !isPaused) {
-    current.kill("SIGSTOP");
-    isPaused = true;
-    showList();
-    return;
+  if (data === "p" && song && song.playing) { song.pause(); showList(); return; }
+  if (data === "r" && song && song.paused)  { song.resume(); showList(); return; }
+
+  if (bytes[0] === 0x1b && bytes[1] === 0x5b) {
+    if (bytes[2] === 0x41) { selected = selected === 0 ? songs.length - 1 : selected - 1; showList(); return; }
+    if (bytes[2] === 0x42) { selected = selected === songs.length - 1 ? 0 : selected + 1; showList(); return; }
   }
 
-  if (key === "r" && current && isPaused) {
-    current.kill("SIGCONT");
-    isPaused = false;
-    showList();
-    return;
-  }
-
-  if (bytes[0] === 0x1b && bytes[1] === 0x5b && bytes[2] === 0x41) {
-    selected = selected === 1 ? songs.length : selected - 1;
-    showList();
-    return;
-  }
-
-  if (bytes[0] === 0x1b && bytes[1] === 0x5b && bytes[2] === 0x42) {
-    selected = selected === songs.length ? 1 : selected + 1;
-    showList();
-    return;
-  }
-
-  if (input === "\r") {
-    playSong(selected - 1);
-    showList();
-    return;
-  }
+  if (data === "\r") { await playSong(selected); return; }
 });
+
+showList();
